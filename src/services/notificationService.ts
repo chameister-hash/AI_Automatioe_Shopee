@@ -5,7 +5,7 @@
  */
 
 import { TelegramBot } from '../bot/telegram';
-import { Notification, NotificationType, Job, PublishedReel } from '../types';
+import { NotificationType, Job, PublishedReel } from '../types';
 import logger from '../utils/logger';
 
 export class NotificationService {

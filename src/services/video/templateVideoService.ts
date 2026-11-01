@@ -35,7 +35,7 @@ export class TemplateVideoService {
   async generateVideo(
     jobId: string,
     analysis: ProductAnalysis,
-    prompt: VideoPrompt,
+    _prompt: VideoPrompt,
     imagePath: string
   ): Promise<AsyncServiceResponse<VideoMetadata>> {
     try {

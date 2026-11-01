@@ -11,7 +11,7 @@ import { ImageAnalysisService } from './ai/imageAnalysisService';
 import { ContentGenerationService } from './ai/contentGenerationService';
 import { TemplateVideoService } from './video/templateVideoService';
 import { FacebookService } from './facebook/facebookService';
-import config from '../config';
+import _config from '../config';
 import logger, { logJobEvent, logStateTransition } from '../utils/logger';
 import { formatErrorForUser } from '../utils/errors';
 import { Job, UserRequest, JobState, StateTransition } from '../types';

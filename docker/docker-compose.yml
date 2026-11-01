@@ -1,0 +1,98 @@
+version: "3.9"
+
+# AI Brain Platform — Docker Compose
+# Runs on WSL2 (Windows) or Linux
+#
+# Quick start:
+#   cp .env.example .env   # fill in your API keys
+#   docker compose -f docker/docker-compose.yml up -d
+#
+# Services:
+#   ai-brain   — Main TypeScript application (Telegram + LINE bots + orchestrator)
+#   ollama     — Local LLM inference (sensitive/financial data stays on-device)
+
+services:
+
+  # ── Main Application ──────────────────────────────────────────────────────
+  ai-brain:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: ai-brain-app
+    restart: unless-stopped
+    env_file: ../.env
+    environment:
+      - NODE_ENV=production
+      - OLLAMA_BASE_URL=http://ollama:11434
+    ports:
+      - "${PORT:-3000}:3000"
+      - "${DASHBOARD_PORT:-3001}:3001"
+    volumes:
+      - ../tmp:/app/tmp
+      - ai-brain-logs:/app/logs
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - ai-brain-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Ollama Local LLM ──────────────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-brain-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    networks:
+      - ai-brain-net
+    # GPU support (uncomment if you have NVIDIA GPU + nvidia-container-toolkit)
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ── Ollama Model Puller (init container) ──────────────────────────────────
+  ollama-pull:
+    image: ollama/ollama:latest
+    container_name: ai-brain-ollama-pull
+    restart: "no"
+    networks:
+      - ai-brain-net
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Pulling models..."
+        OLLAMA_HOST=http://ollama:11434 ollama pull llama3.2
+        OLLAMA_HOST=http://ollama:11434 ollama pull qwen2.5
+        echo "Models ready."
+
+volumes:
+  ollama-models:
+    name: ai-brain-ollama-models
+  ai-brain-logs:
+    name: ai-brain-logs
+
+networks:
+  ai-brain-net:
+    name: ai-brain-network
+    driver: bridge

@@ -119,18 +119,7 @@ export function cleanShopeeLink(link: string): string {
   try {
     const url = new URL(link);
 
-    // Protected parameters to keep
-    const protectedParams = [
-      'af_siteid',
-      'af_click_lookback',
-      'pid',
-      'c',
-      'af_sub1',
-      'af_sub2',
-      'af_sub3',
-      'af_sub4',
-      'af_sub5',
-    ];
+    // Remove unwanted tracking parameters (keep affiliate params)
 
     // Remove unwanted tracking parameters
     const paramsToRemove = ['utm_source', 'utm_medium', 'utm_campaign', 'fbclid', 'gclid'];
